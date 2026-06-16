@@ -1,31 +1,41 @@
+
+import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
+
+import classesRouter from "./routes/classes.js";
+import departmentsRouter from "./routes/departments.js";
+import enrollmentsRouter from "./routes/enrollments.js";
+import statsRouter from "./routes/stats.js";
+import subjectsRouter from "./routes/subjects.js";
+import usersRouter from "./routes/users.js";
+
+// import securityMiddleware from "./middleware/security.js";
+import { auth } from "./lib/auth.js";
+
 const app = express();
 const PORT = 8000;
 
-
-import classesRouter from "./routers/rou.classes";
-import subjectsRouter from "./routers/rou.subjects";
-import usersRouter from "./routers/rou.users";
-
-import securityMiddleware from "./security/middleware";
-
-app.set("trust proxy", 1);
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL,
-    methods: ["GET", "POST", "PUT", "DELETE"],
-    credentials: true,
-  }),
+    origin: process.env.FRONTEND_URL, // React app URL
+    methods: ["GET", "POST", "PUT", "DELETE"], // Specify allowed HTTP methods
+    credentials: true, // allow cookies
+  })
 );
-// app.all("/api/auth/*splat", toNodeHandler(auth));
+
+app.all("/api/auth/*splat", toNodeHandler(auth));
+
 app.use(express.json());
 
-app.use(securityMiddleware);
+// app.use(securityMiddleware);
 
 app.use("/api/subjects", subjectsRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/classes", classesRouter);
+app.use("/api/departments", departmentsRouter);
+app.use("/api/stats", statsRouter);
+app.use("/api/enrollments", enrollmentsRouter);
 
 app.get("/", (req, res) => {
   res.send("Backend server is running!");

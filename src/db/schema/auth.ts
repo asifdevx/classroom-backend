@@ -1,6 +1,21 @@
 import { relations } from "drizzle-orm";
-import { boolean, index, pgEnum, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
-import { timestamps } from "../../utils/timeStemp";
+import {
+  boolean,
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+const timestamps = {
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+};
 
 export const roleEnum = pgEnum("role", ["student", "teacher", "admin"]);
 
@@ -16,26 +31,24 @@ export const user = pgTable("user", {
   ...timestamps,
 });
 
-// session table
-
-
 export const session = pgTable(
-  "sessions",
+  "session",
   {
     id: text("id").primaryKey(),
-    userId: text("userId")
-      .references(() => user.id)
-      .notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id),
     token: text("token").notNull(),
     expiresAt: timestamp("expires_at").notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
+
     ...timestamps,
   },
   (table) => ({
     userIdIdx: index("session_user_id_idx").on(table.userId),
     tokenUnique: uniqueIndex("session_token_unique").on(table.token),
-  }),
+  })
 );
 
 export const account = pgTable(
@@ -59,8 +72,11 @@ export const account = pgTable(
   },
   (table) => ({
     userIdIdx: index("account_user_id_idx").on(table.userId),
-    accountUnique: uniqueIndex("account_provider_account_unique").on(table.providerId, table.accountId),
-  }),
+    accountUnique: uniqueIndex("account_provider_account_unique").on(
+      table.providerId,
+      table.accountId
+    ),
+  })
 );
 
 export const verification = pgTable(
@@ -75,11 +91,8 @@ export const verification = pgTable(
   },
   (table) => ({
     identifierIdx: index("verification_identifier_idx").on(table.identifier),
-  }),
+  })
 );
-
-
-
 
 export const usersRelations = relations(user, ({ many }) => ({
   sessions: many(session),
